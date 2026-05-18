@@ -65,18 +65,14 @@ public class ControllerEssPowerLimiterImpl extends AbstractOpenemsComponent impl
 	public void run() throws OpenemsNamedException {
 		var ess = this.getEss();
 		if (ess == null) {
-			// Without an ESS there is nowhere safe to write the target power. Set this
-			// controller's own status channels to an undefined state and stop this cycle.
-			this.clearOutput(null, LimitationMode.UNDEFINED);
+			this.skipSetpoint(LimitationMode.UNDEFINED);
 			return;
 		}
 		
 		var activePowerOpt = ess.getActivePower();
 		if (!activePowerOpt.isDefined()) {
-			// Undefined values happen in OpenEMS when data is temporarily unavailable. In
-			// that case the safe behavior is to avoid writing a calculated setpoint.
 			this.logWarn(this.log, "ActivePower is undefined for ESS [" + this.essId + "].");
-			this.clearOutput(ess, LimitationMode.UNDEFINED);
+			this.skipSetpoint(LimitationMode.UNDEFINED);
 			return;
 		}
 		
@@ -84,20 +80,22 @@ public class ControllerEssPowerLimiterImpl extends AbstractOpenemsComponent impl
 		var di1 = this.readDigitalInput(this.inputChannelAddressDi1);
 		var di2 = this.readDigitalInput(this.inputChannelAddressDi2);
 		if (di1 == null || di2 == null) {
-			// If either input cannot be read, the controller cannot reliably choose between
-			// NONE, DI1, DI2 and BOTH. Fail safely for this cycle.
-			this.clearOutput(ess, LimitationMode.UNDEFINED);
+			this.skipSetpoint(LimitationMode.UNDEFINED);
 			return;
 		}
 		
 		var mode = getLimitationMode(di1, di2);
+		
 
 		var targetPower = PowerLimitCalculator.calculateTargetPower(activePowerOpt.get(), mode, this.di1Factor,
 				this.di2Factor);
 		
+		
 		ess.getSetActivePowerEqualsChannel().setNextWriteValue(targetPower);
-
+		
+		
 		this._setTargetActivePower(targetPower);
+		
 		this._setLimitationMode(mode);
 		
 		
@@ -166,10 +164,7 @@ public class ControllerEssPowerLimiterImpl extends AbstractOpenemsComponent impl
 	}
 	
 	
-	private void clearOutput(ManagedSymmetricEss ess, LimitationMode mode) throws OpenemsNamedException {
-		if (ess != null) {
-			ess.getSetActivePowerEqualsChannel().setNextWriteValue(null);
-		}
+	private void skipSetpoint(LimitationMode mode) {
 		this._setTargetActivePower(null);
 		this._setLimitationMode(mode);
 	}

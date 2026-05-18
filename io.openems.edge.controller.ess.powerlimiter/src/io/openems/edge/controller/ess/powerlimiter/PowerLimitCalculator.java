@@ -8,7 +8,7 @@ final class PowerLimitCalculator {
         case DI1 -> applyFactor(activePower, di1Factor);
         case DI2 -> applyFactor(activePower, di2Factor);
         case BOTH -> 0;
-        case UNDEFINED -> 0;
+        case UNDEFINED -> activePower; // defensive fallback: do not apply limitation
         };
     }
 

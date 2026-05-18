@@ -31,6 +31,7 @@ public class ControllerEssPowerLimiterImplTest {
 		assertEquals(-2400, PowerLimitCalculator.calculateTargetPower(-8_000, LimitationMode.DI2, 0.5, 0.3));
 		assertEquals(0, PowerLimitCalculator.calculateTargetPower(5_000, LimitationMode.BOTH, 0.5, 0.3));
 		assertEquals(4_000, PowerLimitCalculator.calculateTargetPower(4_000, LimitationMode.NONE, 0.5, 0.3));
+		assertEquals(4_000, PowerLimitCalculator.calculateTargetPower(4_000, LimitationMode.UNDEFINED, 0.5, 0.3));
 	}
 
 	@Test
